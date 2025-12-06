@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ENTRGO NIE Quiz</title>
+  
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- EmailJS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+  
+  <style>
+    /**
+     * ENTRGO NIE Quiz v3.0 - Pricing Corrected
+     * Aligned with validated documents (Visión DEFINITIVO)
+     * Tiers: FREE €0 / STARTER €9 / PREMIUM €29 / ENTERPRISE €149
+     */
+    
+    :root {
+      --primary: #2563EB;
+      --primary-hover: #1d4ed8;
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+      --success: #22c55e;
+      --success-light: #dcfce7;
+      --background: #f8fafc;
+      --background-alt: #ffffff;
+      --text: #1e293b;
+      --text-secondary: #64748b;
+      --text-light: #94a3b8;
+      --border: #e2e8f0;
+      --error: #ef4444;
+      --transition-fast: 150ms;
+      --transition-normal: 300ms;
+      --transition-slow: 400ms;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, var(--background) 0%, #ffffff 50%, var(--background) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px;
+      line-height: 1.5;
+    }
+    
+    .quiz-card {
+      max-width: 560px;
+      margin: 0 auto;
+      background: var(--background-alt);
+      border-radius: 24px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06), 0 20px 25px -5px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+    }
+    
+    .progress-container { height: 6px; background: var(--border); overflow: hidden; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%); width: 0%; transition: width var(--transition-normal) ease-out; border-radius: 0 3px 3px 0; }
+    
+    .quiz-content { padding: 32px 28px 28px; }
+    
+    .progress-text { font-size: 13px; color: var(--text-secondary); margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
+    .step-indicator { background: rgba(37, 99, 235, 0.1); color: var(--primary); padding: 4px 12px; border-radius: 20px; font-weight: 600; font-size: 12px; }
+    
+    .question-container { margin-bottom: 28px; }
+    .question { font-size: 24px; font-weight: 700; line-height: 1.3; margin-bottom: 8px; color: var(--text); }
+    .subtitle { font-size: 15px; color: var(--text-secondary); }
+    
+    .options-container { display: flex; flex-direction: column; gap: 12px; }
+    
+    .option {
+      display: flex; align-items: center; padding: 16px 20px; border-radius: 16px;
+      border: 2px solid var(--border); background: transparent; cursor: pointer;
+      transition: all var(--transition-fast) ease;
+    }
+    .option:hover { border-color: var(--border); background: var(--background); }
+    .option.selected { border-color: var(--primary); background: rgba(37, 99, 235, 0.05); transform: scale(1.01); box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.1); }
+    
+    .option-emoji { font-size: 24px; margin-right: 16px; width: 32px; text-align: center; }
+    .option-content { flex: 1; }
+    .option-label { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 2px; transition: color var(--transition-fast) ease; }
+    .option.selected .option-label { color: var(--primary); }
+    .option-sublabel { font-size: 13px; color: var(--text-secondary); }
+    
+    .checkmark, .checkbox {
+      width: 24px; height: 24px; border: 2px solid var(--border); background: transparent;
+      display: flex; align-items: center; justify-content: center;
+      transition: all var(--transition-fast) ease; flex-shrink: 0;
+    }
+    .checkmark { border-radius: 50%; }
+    .checkbox { border-radius: 8px; }
+    .option.selected .checkmark, .option.selected .checkbox { border-color: var(--primary); background: var(--primary); }
+    .checkmark-inner { color: white; font-size: 14px; opacity: 0; transition: opacity var(--transition-fast) ease; }
+    .option.selected .checkmark-inner { opacity: 1; }
+    
+    .email-container { margin-top: 8px; }
+    .email-input {
+      width: 100%; padding: 18px 20px; font-size: 17px; font-family: inherit;
+      border: 2px solid var(--border); border-radius: 16px; outline: none;
+      transition: all 200ms ease; background: var(--background-alt); color: var(--text);
+    }
+    .email-input:focus { border-color: var(--primary); }
+    .email-input.error { border-color: var(--error); }
+    .email-input::placeholder { color: var(--text-light); }
+    .email-error { color: var(--error); font-size: 13px; margin-top: 8px; display: none; align-items: center; gap: 6px; }
+    .email-error.show { display: flex; }
+    
+    .nav-container { display: flex; gap: 12px; margin-top: 28px; }
+    .btn-back {
+      padding: 14px 24px; font-size: 15px; font-weight: 600; font-family: inherit;
+      border-radius: 14px; border: 2px solid var(--border); background: transparent;
+      color: var(--text-secondary); cursor: pointer; transition: all 200ms ease;
+    }
+    .btn-back:hover { border-color: var(--text-secondary); }
+    
+    .btn-next {
+      flex: 1; padding: 16px 28px; font-size: 16px; font-weight: 700; font-family: inherit;
+      border-radius: 14px; border: none;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+      color: white; cursor: pointer; transition: all 200ms ease;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+    .btn-next:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn-next:disabled { background: var(--border); color: var(--text-light); cursor: not-allowed; box-shadow: none; }
+    
+    /* Welcome Screen */
+    .welcome-container { text-align: center; padding: 24px 0; }
+    .welcome-emoji { font-size: 56px; margin-bottom: 20px; display: block; }
+    .welcome-title { font-size: 28px; font-weight: 800; color: var(--text); margin-bottom: 12px; line-height: 1.2; }
+    .welcome-subtitle { font-size: 16px; color: var(--text-secondary); margin-bottom: 8px; }
+    .welcome-time { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--primary); font-weight: 600; background: rgba(37, 99, 235, 0.1); padding: 6px 14px; border-radius: 20px; margin-bottom: 28px; }
+    .btn-start {
+      width: 100%; padding: 18px 32px; font-size: 17px; font-weight: 700; font-family: inherit;
+      border-radius: 14px; border: none;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+      color: white; cursor: pointer; transition: all 200ms ease;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35); margin-bottom: 16px;
+    }
+    .btn-start:hover { transform: translateY(-2px); }
+    .trust-badges { display: flex; justify-content: center; gap: 20px; font-size: 13px; color: var(--text-secondary); }
+    .trust-badge { display: flex; align-items: center; gap: 5px; }
+    
+    /* Results Screen */
+    .results-container { text-align: center; padding: 20px 0; }
+    .result-emoji { font-size: 64px; margin-bottom: 20px; display: block; }
+    .result-title { font-size: 26px; font-weight: 800; margin-bottom: 12px; line-height: 1.2; }
+    .result-title.hot { color: var(--accent); }
+    .result-title.warm { color: var(--primary); }
+    .result-title.cold { color: var(--success); }
+    .result-subtitle { font-size: 16px; color: var(--text-secondary); margin-bottom: 28px; line-height: 1.5; max-width: 400px; margin-left: auto; margin-right: auto; }
+    .highlights-container { background: var(--background); border-radius: 16px; padding: 20px 24px; margin-bottom: 28px; text-align: left; }
+    .highlight-item { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+    .highlight-item:last-child { margin-bottom: 0; }
+    .highlight-check { width: 22px; height: 22px; border-radius: 50%; background: var(--success-light); color: var(--success); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 12px; font-weight: bold; margin-top: 2px; }
+    .highlight-text { font-size: 15px; color: var(--text); line-height: 1.4; }
+    
+    .btn-result {
+      width: 100%; padding: 18px 32px; font-size: 17px; font-weight: 700; font-family: inherit;
+      border-radius: 14px; border: none; color: white; cursor: pointer;
+      transition: all 200ms ease; margin-bottom: 10px;
+    }
+    .btn-result.hot { background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%); box-shadow: 0 4px 14px rgba(249, 115, 22, 0.4); }
+    .btn-result.warm { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%); box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35); }
+    .btn-result.cold { background: linear-gradient(135deg, var(--success) 0%, #16a34a 100%); box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35); }
+    .btn-result:hover { transform: translateY(-2px); }
+    .result-cta-subtext { font-size: 13px; color: var(--text-secondary); }
+    
+    .email-sent-badge { display: inline-flex; align-items: center; gap: 8px; background: var(--success-light); color: #166534; padding: 10px 20px; border-radius: 30px; font-size: 14px; font-weight: 600; margin-bottom: 20px; }
+    
+    /* Loading */
+    .loading-container { text-align: center; padding: 60px 0; }
+    .spinner { width: 48px; height: 48px; border: 4px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 20px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { font-size: 16px; color: var(--text-secondary); }
+    .loading-subtext { font-size: 14px; color: var(--text-light); margin-top: 8px; }
+    
+    .quiz-footer { text-align: center; margin-top: 20px; font-size: 13px; color: var(--text-secondary); }
+    
+    .fade-in { animation: fadeIn var(--transition-slow) ease forwards; }
+    .fade-out { animation: fadeOut calc(var(--transition-slow) / 2) ease forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes fadeOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(-20px); } }
+    
+    .hidden { display: none !important; }
+    
+    @media (max-width: 480px) {
+      body { padding: 16px 12px; }
+      .quiz-content { padding: 24px 20px 24px; }
+      .question { font-size: 20px; }
+      .welcome-title { font-size: 24px; }
+      .option { padding: 14px 16px; }
+      .option-emoji { font-size: 20px; margin-right: 12px; }
+      .trust-badges { flex-wrap: wrap; gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-card">
+    <div class="progress-container" id="progressContainer" style="display: none;">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    
+    <div class="quiz-content">
+      <div class="progress-text hidden" id="progressText">
+        <span class="step-indicator" id="stepIndicator">Question 1 of 7</span>
+        <span id="percentComplete">0% complete</span>
+      </div>
+      
+      <!-- Welcome Screen -->
+      <div class="welcome-container" id="welcomeScreen">
+        <span class="welcome-emoji">🇪🇸</span>
+        <h1 class="welcome-title">Let's Find Your Path to the NIE</h1>
+        <p class="welcome-subtitle">Answer a few quick questions and get a personalized roadmap for your NIE appointment.</p>
+        <div class="welcome-time"><span>⏱️</span><span>Takes only 2 minutes</span></div>
+        <button class="btn-start" onclick="startQuiz()">Start My Assessment →</button>
+        <div class="trust-badges">
+          <span class="trust-badge"><span>🔒</span> 100% Free</span>
+          <span class="trust-badge"><span>✓</span> No spam</span>
+          <span class="trust-badge"><span>⚡</span> Instant results</span>
+        </div>
+      </div>
+      
+      <!-- Question Screen -->
+      <div class="hidden" id="questionScreen">
+        <div class="question-container">
+          <h2 class="question" id="questionTitle"></h2>
+          <p class="subtitle" id="questionSubtitle"></p>
+        </div>
+        <div id="optionsContainer"></div>
+        <div class="nav-container">
+          <button class="btn-back hidden" id="btnBack" onclick="goBack()">← Back</button>
+          <button class="btn-next" id="btnNext" onclick="goNext()" disabled>Continue →</button>
+        </div>
+      </div>
+      
+      <!-- Loading Screen -->
+      <div class="loading-container hidden" id="loadingScreen">
+        <div class="spinner"></div>
+        <p class="loading-text" id="loadingText">Analyzing your answers...</p>
+        <p class="loading-subtext" id="loadingSubtext"></p>
+      </div>
+      
+      <!-- Results Screen -->
+      <div class="results-container hidden" id="resultsScreen"></div>
+    </div>
+  </div>
+  
+  <div class="quiz-footer">© 2025 ENTRGO • Your NIE, Simplified</div>
+
+  <script>
+    // ============================================================================
+    // CONFIGURATION - UPDATE THESE VALUES
+    // ============================================================================
+    
+    const CONFIG = {
+      // EmailJS Configuration - CONFIGURED FOR ENTRGO
+      emailjs: {
+        publicKey: 'PR7Z09nDBcWEW-jRZ',
+        serviceId: 'service_smgfq45',
+        templates: {
+          hot: 'template_u6uu5ei',
+          warm: 'template_ibn5h8s',
+          cold: 'template_qlve2zt',
+          notification: 'template_v7sl3ul',
+        },
+        notifyEmail: 'entrspain@gmail.com',
+        enabled: true, // EMAILS ACTIVE
+      },
+      
+      // Webhook for additional integrations (n8n, Zapier, etc.)
+      webhookUrl: null,
+      
+      // Scoring thresholds
+      scoring: {
+        hotThreshold: 15,
+        warmThreshold: 8,
+      },
+      
+      // Animation timing (ms)
+      animationDelay: 200,
+    };
+    
+    // ============================================================================
+    // QUIZ DATA - v3.0 PRICING CORRECTED
+    // Aligned with Visión DEFINITIVO validated document
+    // Tiers: FREE €0 / STARTER €9/mes / PREMIUM €29/mes / ENTERPRISE €149/mes
+    // ============================================================================
+    
+    const questions = [
+      {
+        id: 'journey_stage',
+        question: "Where are you in your Spain journey?",
+        subtitle: "This helps us personalize your roadmap",
+        type: 'single',
+        options: [
+          { value: 'planning', label: 'Planning to move', sublabel: "Haven't arrived yet", score: 1, emoji: '🗺️' },
+          { value: 'just_arrived', label: 'Just arrived', sublabel: 'Less than 3 months', score: 3, emoji: '✈️' },
+          { value: 'been_here', label: 'Been here a while', sublabel: '3-12 months', score: 3, emoji: '🏠' },
+          { value: 'long_term', label: 'Long-term resident', sublabel: '1+ years', score: 2, emoji: '🌟' },
+        ],
+      },
+      {
+        id: 'time_struggling',
+        question: "How long have you been trying to get an NIE appointment?",
+        subtitle: "We understand the frustration",
+        type: 'single',
+        options: [
+          { value: 'just_starting', label: 'Just starting', sublabel: 'Beginning the process', score: 1, emoji: '🌱' },
+          { value: '1_2_weeks', label: '1-2 weeks', sublabel: 'Getting familiar', score: 2, emoji: '📅' },
+          { value: '2_4_weeks', label: '2-4 weeks', sublabel: 'Hitting obstacles', score: 3, emoji: '⏰' },
+          { value: 'more_than_month', label: 'More than a month', sublabel: 'Seriously stuck', score: 4, emoji: '😤' },
+          { value: 'more_than_3_months', label: 'More than 3 months', sublabel: 'Need urgent help', score: 5, emoji: '🆘' },
+        ],
+      },
+      {
+        id: 'what_tried',
+        question: "What have you tried so far?",
+        subtitle: "Select all that apply",
+        type: 'multi',
+        options: [
+          { value: 'checking_website', label: 'Checking the official website daily', score: 1, emoji: '🖥️' },
+          { value: 'facebook_groups', label: 'Facebook groups for tips', score: 1, emoji: '👥' },
+          { value: 'asking_friends', label: 'Asking friends/expats for advice', score: 1, emoji: '💬' },
+          { value: 'considering_paying', label: 'Considering paying someone', score: 1, emoji: '💰' },
+          { value: 'visited_office', label: 'Called/visited the office in person', score: 1, emoji: '🏢' },
+          { value: 'nothing_yet', label: 'Nothing yet, just researching', score: 0, emoji: '🔍' },
+        ],
+      },
+      {
+        id: 'email',
+        question: "Where should we send your personalized roadmap?",
+        subtitle: "We'll analyze your answers and send tailored guidance",
+        type: 'email',
+        placeholder: 'your.email@example.com',
+      },
+      {
+        id: 'biggest_challenge',
+        question: "What's your biggest challenge right now?",
+        subtitle: "We'll prioritize this in your roadmap",
+        type: 'single',
+        options: [
+          { value: 'no_appointments', label: "Can't find available appointments", sublabel: 'Slots always full', score: 2, emoji: '📵' },
+          { value: 'confused_documents', label: 'Confused about which documents I need', sublabel: 'Conflicting information', score: 2, emoji: '📋' },
+          { value: 'dont_understand', label: "Don't understand the process", sublabel: 'Need step-by-step guidance', score: 2, emoji: '🤔' },
+          { value: 'spanish_website', label: 'Website is in Spanish and confusing', sublabel: 'Language barrier', score: 2, emoji: '🇪🇸' },
+          { value: 'fear_rejection', label: 'Worried about getting rejected', sublabel: 'Want to get it right', score: 2, emoji: '😰' },
+          { value: 'all_above', label: 'All of the above', sublabel: "It's overwhelming", score: 4, emoji: '🌪️' },
+        ],
+      },
+      {
+        id: 'urgency',
+        question: "How urgently do you need your NIE?",
+        subtitle: "This helps us prioritize your support",
+        type: 'single',
+        options: [
+          { value: 'asap', label: 'ASAP', sublabel: 'I need it for work/visa', score: 4, emoji: '🚨' },
+          { value: '1_2_months', label: 'Within 1-2 months', sublabel: 'Moderately urgent', score: 3, emoji: '⚡' },
+          { value: '3_6_months', label: 'Within 3-6 months', sublabel: 'Some flexibility', score: 2, emoji: '📆' },
+          { value: 'no_rush', label: 'No rush', sublabel: 'Just want to be prepared', score: 1, emoji: '🧘' },
+        ],
+      },
+      // ========================================================================
+      // PRICING QUESTION - CORRECTED TO MATCH VALIDATED DOCUMENTS
+      // Tiers from Visión DEFINITIVO: FREE €0 / STARTER €9 / PREMIUM €29 / ENTERPRISE €149
+      // ========================================================================
+      {
+        id: 'willingness_to_pay',
+        question: "What level of support would work best for you?",
+        subtitle: "No wrong answers — this helps us understand what you need",
+        type: 'single',
+        options: [
+          { 
+            value: 'free_only', 
+            label: 'Free tools and guides', 
+            sublabel: 'DIY with our free resources', 
+            score: 0, 
+            emoji: '🆓' 
+          },
+          { 
+            value: 'starter_9', 
+            label: '€9/month for basic alerts', 
+            sublabel: 'Notifications when appointments open', 
+            score: 2, 
+            emoji: '🔔' 
+          },
+          { 
+            value: 'premium_29', 
+            label: '€29/month for full monitoring', 
+            sublabel: 'Multi-city alerts + document checklist + priority support', 
+            score: 4, 
+            emoji: '⭐' 
+          },
+          { 
+            value: 'enterprise_149', 
+            label: '€149/month for white-glove service', 
+            sublabel: 'Personal guidance + gestoría partnership', 
+            score: 5, 
+            emoji: '💎' 
+          },
+        ],
+      },
+    ];
+    
+    const results = {
+      hot: {
+        title: "Your NIE Journey Needs Immediate Attention",
+        emoji: "🔥",
+        subtitle: "Based on your answers, you're in a challenging situation — but we can help.",
+        highlights: [
+          "You've been struggling for a while and need results fast",
+          "The standard approach isn't working for your situation",
+          "You're ready to invest in a real solution",
+        ],
+        cta: "Check Your Inbox",
+        ctaSubtext: "We've sent your personalized priority roadmap",
+      },
+      warm: {
+        title: "You're On The Right Track",
+        emoji: "✨",
+        subtitle: "You're facing real challenges, but with the right guidance, you'll get there.",
+        highlights: [
+          "Your situation is common — thousands face the same obstacles",
+          "A clear roadmap will save you weeks of frustration",
+          "You're proactive about finding solutions",
+        ],
+        cta: "Check Your Inbox",
+        ctaSubtext: "Your NIE document checklist is waiting",
+      },
+      cold: {
+        title: "You're Starting in a Good Position",
+        emoji: "🌱",
+        subtitle: "You're early in the process — let's set you up for success from day one.",
+        highlights: [
+          "Starting with the right information prevents common mistakes",
+          "You have time to prepare properly",
+          "Our free resources will guide your first steps",
+        ],
+        cta: "Check Your Inbox",
+        ctaSubtext: "Your NIE starter guide is on its way",
+      },
+    };
+    
+    // ============================================================================
+    // STATE
+    // ============================================================================
+    
+    let currentStep = -1;
+    let answers = {};
+    let emailSent = false;
+    
+    // ============================================================================
+    // INITIALIZE EMAILJS
+    // ============================================================================
+    
+    if (CONFIG.emailjs.enabled && CONFIG.emailjs.publicKey !== 'YOUR_PUBLIC_KEY') {
+      emailjs.init(CONFIG.emailjs.publicKey);
+      console.log('EmailJS initialized');
+    }
+    
+    // ============================================================================
+    // DOM ELEMENTS
+    // ============================================================================
+    
+    const elements = {
+      progressContainer: document.getElementById('progressContainer'),
+      progressBar: document.getElementById('progressBar'),
+      progressText: document.getElementById('progressText'),
+      stepIndicator: document.getElementById('stepIndicator'),
+      percentComplete: document.getElementById('percentComplete'),
+      welcomeScreen: document.getElementById('welcomeScreen'),
+      questionScreen: document.getElementById('questionScreen'),
+      questionTitle: document.getElementById('questionTitle'),
+      questionSubtitle: document.getElementById('questionSubtitle'),
+      optionsContainer: document.getElementById('optionsContainer'),
+      btnBack: document.getElementById('btnBack'),
+      btnNext: document.getElementById('btnNext'),
+      loadingScreen: document.getElementById('loadingScreen'),
+      loadingText: document.getElementById('loadingText'),
+      loadingSubtext: document.getElementById('loadingSubtext'),
+      resultsScreen: document.getElementById('resultsScreen'),
+    };
+    
+    // ============================================================================
+    // QUIZ FUNCTIONS
+    // ============================================================================
+    
+    function startQuiz() {
+      elements.welcomeScreen.classList.add('fade-out');
+      setTimeout(() => {
+        elements.welcomeScreen.classList.add('hidden');
+        elements.progressContainer.style.display = 'block';
+        elements.progressText.classList.remove('hidden');
+        elements.questionScreen.classList.remove('hidden');
+        elements.questionScreen.classList.add('fade-in');
+        currentStep = 0;
+        renderQuestion();
+      }, CONFIG.animationDelay);
+    }
+    
+    function renderQuestion() {
+      const q = questions[currentStep];
+      const progress = ((currentStep + 1) / questions.length) * 100;
+      
+      elements.progressBar.style.width = progress + '%';
+      elements.stepIndicator.textContent = `Question ${currentStep + 1} of ${questions.length}`;
+      elements.percentComplete.textContent = Math.round(progress) + '% complete';
+      elements.questionTitle.textContent = q.question;
+      elements.questionSubtitle.textContent = q.subtitle;
+      
+      elements.btnBack.classList.toggle('hidden', currentStep === 0);
+      elements.btnNext.textContent = currentStep === questions.length - 1 ? 'Get My Results →' : 'Continue →';
+      
+      renderOptions(q);
+      updateNextButton();
+    }
+    
+    function renderOptions(q) {
+      elements.optionsContainer.innerHTML = '';
+      
+      if (q.type === 'email') {
+        elements.optionsContainer.innerHTML = `
+          <div class="email-container">
+            <input type="email" class="email-input" id="emailInput" placeholder="${q.placeholder}" value="${answers.email || ''}" oninput="handleEmailInput(this.value)" />
+            <div class="email-error" id="emailError"><span>⚠️</span> <span id="emailErrorText"></span></div>
+          </div>
+        `;
+        setTimeout(() => document.getElementById('emailInput')?.focus(), 100);
+      } else {
+        const container = document.createElement('div');
+        container.className = 'options-container';
+        
+        q.options.forEach(opt => {
+          const isSelected = q.type === 'multi' 
+            ? (answers[q.id] || []).includes(opt.value)
+            : answers[q.id] === opt.value;
+          
+          const div = document.createElement('div');
+          div.className = 'option' + (isSelected ? ' selected' : '');
+          div.onclick = () => handleOptionClick(q, opt.value);
+          div.innerHTML = `
+            <span class="option-emoji">${opt.emoji}</span>
+            <div class="option-content">
+              <div class="option-label">${opt.label}</div>
+              ${opt.sublabel ? `<div class="option-sublabel">${opt.sublabel}</div>` : ''}
+            </div>
+            <div class="${q.type === 'multi' ? 'checkbox' : 'checkmark'}"><span class="checkmark-inner">✓</span></div>
+          `;
+          container.appendChild(div);
+        });
+        
+        elements.optionsContainer.appendChild(container);
+      }
+    }
+    
+    function handleOptionClick(q, value) {
+      if (q.type === 'multi') {
+        const current = answers[q.id] || [];
+        answers[q.id] = current.includes(value) ? current.filter(v => v !== value) : [...current, value];
+      } else {
+        answers[q.id] = value;
+      }
+      renderOptions(q);
+      updateNextButton();
+    }
+    
+    function handleEmailInput(value) {
+      answers.email = value;
+      document.getElementById('emailError')?.classList.remove('show');
+      document.getElementById('emailInput')?.classList.remove('error');
+      updateNextButton();
+    }
+    
+    function validateEmail() {
+      const email = answers.email || '';
+      if (!email) { showEmailError('Please enter your email address'); return false; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showEmailError('Please enter a valid email address'); return false; }
+      return true;
+    }
+    
+    function showEmailError(msg) {
+      document.getElementById('emailErrorText').textContent = msg;
+      document.getElementById('emailError').classList.add('show');
+      document.getElementById('emailInput').classList.add('error');
+    }
+    
+    function hasValidAnswer() {
+      if (currentStep < 0) return true;
+      const q = questions[currentStep];
+      const answer = answers[q.id];
+      if (q.type === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answer || '');
+      if (q.type === 'multi') return Array.isArray(answer) && answer.length > 0;
+      return !!answer;
+    }
+    
+    function updateNextButton() { elements.btnNext.disabled = !hasValidAnswer(); }
+    
+    function goNext() {
+      if (questions[currentStep]?.type === 'email' && !validateEmail()) return;
+      
+      elements.questionScreen.classList.add('fade-out');
+      setTimeout(() => {
+        elements.questionScreen.classList.remove('fade-out');
+        if (currentStep === questions.length - 1) {
+          submitQuiz();
+        } else {
+          currentStep++;
+          renderQuestion();
+          elements.questionScreen.classList.add('fade-in');
+          setTimeout(() => elements.questionScreen.classList.remove('fade-in'), 400);
+        }
+      }, CONFIG.animationDelay);
+    }
+    
+    function goBack() {
+      if (currentStep > 0) {
+        elements.questionScreen.classList.add('fade-out');
+        setTimeout(() => {
+          elements.questionScreen.classList.remove('fade-out');
+          currentStep--;
+          renderQuestion();
+        }, CONFIG.animationDelay);
+      }
+    }
+    
+    function calculateScore() {
+      let total = 0;
+      questions.forEach(q => {
+        const answer = answers[q.id];
+        if (!answer || q.type === 'email') return;
+        if (q.type === 'multi' && Array.isArray(answer)) {
+          answer.forEach(val => { const opt = q.options.find(o => o.value === val); if (opt) total += opt.score; });
+        } else if (q.type === 'single') {
+          const opt = q.options.find(o => o.value === answer); if (opt) total += opt.score;
+        }
+      });
+      return total;
+    }
+    
+    function getCategory(score) {
+      if (score >= CONFIG.scoring.hotThreshold) return 'hot';
+      if (score >= CONFIG.scoring.warmThreshold) return 'warm';
+      return 'cold';
+    }
+    
+    function getReadableAnswer(questionId, value) {
+      const q = questions.find(q => q.id === questionId);
+      if (!q || !q.options) return value;
+      if (Array.isArray(value)) {
+        return value.map(v => q.options.find(o => o.value === v)?.label || v).join(', ');
+      }
+      return q.options.find(o => o.value === value)?.label || value;
+    }
+    
+    // ============================================================================
+    // SUBMIT QUIZ
+    // ============================================================================
+    
+    async function submitQuiz() {
+      elements.questionScreen.classList.add('hidden');
+      elements.progressText.classList.add('hidden');
+      elements.loadingScreen.classList.remove('hidden');
+      
+      const score = calculateScore();
+      const category = getCategory(score);
+      const timestamp = new Date().toISOString();
+      
+      const payload = {
+        timestamp,
+        email: answers.email,
+        score,
+        category,
+        answers,
+        source: 'entrgo_quiz_v3',
+        userAgent: navigator.userAgent,
+        referrer: document.referrer,
+      };
+      
+      // Log for debugging
+      console.log('Quiz submission:', payload);
+      
+      // Save to localStorage
+      try {
+        const existing = JSON.parse(localStorage.getItem('entrgo_quiz_leads') || '[]');
+        existing.push(payload);
+        localStorage.setItem('entrgo_quiz_leads', JSON.stringify(existing));
+      } catch (e) { console.error('localStorage save failed:', e); }
+      
+      // Send emails via EmailJS
+      if (CONFIG.emailjs.enabled && CONFIG.emailjs.publicKey !== 'YOUR_PUBLIC_KEY') {
+        elements.loadingText.textContent = 'Preparing your roadmap...';
+        elements.loadingSubtext.textContent = 'Sending personalized guidance to your inbox';
+        
+        try {
+          // Email template parameters
+          const templateParams = {
+            user_email: answers.email,
+            user_name: answers.email.split('@')[0],
+            lead_category: category,
+            lead_category_upper: category.toUpperCase(),
+            score: score,
+            timestamp: new Date().toLocaleString(),
+            journey_stage: getReadableAnswer('journey_stage', answers.journey_stage),
+            time_struggling: getReadableAnswer('time_struggling', answers.time_struggling),
+            what_tried: getReadableAnswer('what_tried', answers.what_tried),
+            biggest_challenge: getReadableAnswer('biggest_challenge', answers.biggest_challenge),
+            urgency: getReadableAnswer('urgency', answers.urgency),
+            willingness_to_pay: getReadableAnswer('willingness_to_pay', answers.willingness_to_pay),
+          };
+          
+          // Send personalized email to lead
+          const leadTemplate = CONFIG.emailjs.templates[category];
+          await emailjs.send(CONFIG.emailjs.serviceId, leadTemplate, templateParams);
+          console.log('Lead email sent successfully');
+          emailSent = true;
+          
+          // Send notification to you
+          templateParams.to_email = CONFIG.emailjs.notifyEmail;
+          await emailjs.send(CONFIG.emailjs.serviceId, CONFIG.emailjs.templates.notification, templateParams);
+          console.log('Notification email sent successfully');
+          
+        } catch (error) {
+          console.error('Email sending failed:', error);
+          emailSent = false;
+        }
+      }
+      
+      // Webhook submission (for n8n, Zapier, etc.)
+      if (CONFIG.webhookUrl) {
+        try {
+          await fetch(CONFIG.webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+        } catch (error) { console.error('Webhook failed:', error); }
+      }
+      
+      // Show results
+      await new Promise(r => setTimeout(r, 1500));
+      showResults(category);
+    }
+    
+    function showResults(category) {
+      elements.loadingScreen.classList.add('hidden');
+      elements.progressContainer.style.display = 'none';
+      
+      const r = results[category];
+      
+      const emailBadge = emailSent 
+        ? `<div class="email-sent-badge">✓ Email sent to ${answers.email}</div>`
+        : `<div class="email-sent-badge" style="background: #fef3c7; color: #92400e;">📧 Check your spam folder</div>`;
+      
+      const highlightsHtml = r.highlights.map(text => `
+        <div class="highlight-item">
+          <span class="highlight-check">✓</span>
+          <span class="highlight-text">${text}</span>
+        </div>
+      `).join('');
+      
+      elements.resultsScreen.innerHTML = `
+        <span class="result-emoji">${r.emoji}</span>
+        <h2 class="result-title ${category}">${r.title}</h2>
+        <p class="result-subtitle">${r.subtitle}</p>
+        ${emailBadge}
+        <div class="highlights-container">${highlightsHtml}</div>
+        <button class="btn-result ${category}" onclick="handleResultCTA('${category}')">${r.cta}</button>
+        <p class="result-cta-subtext">${r.ctaSubtext}</p>
+      `;
+      
+      elements.resultsScreen.classList.remove('hidden');
+      elements.resultsScreen.classList.add('fade-in');
+    }
+    
+    function handleResultCTA(category) {
+      console.log('CTA clicked:', category);
+      // Add redirect logic if needed
+      // window.location.href = 'https://entrgo.es/resources';
+    }
+    
+    // ============================================================================
+    // UTILITY: Export leads
+    // ============================================================================
+    
+    window.exportLeads = function() {
+      const leads = JSON.parse(localStorage.getItem('entrgo_quiz_leads') || '[]');
+      if (leads.length === 0) { console.log('No leads to export'); return; }
+      
+      const headers = ['timestamp', 'email', 'score', 'category', 'journey_stage', 'time_struggling', 'what_tried', 'biggest_challenge', 'urgency', 'willingness_to_pay'];
+      const rows = leads.map(lead => headers.map(h => {
+        if (h === 'what_tried') return (lead.answers[h] || []).join('; ');
+        return lead[h] || lead.answers[h] || '';
+      }).join(','));
+      
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'entrgo_leads_' + new Date().toISOString().split('T')[0] + '.csv';
+      a.click();
+      console.log('Exported', leads.length, 'leads');
+    };
+  </script>
+</body>
+</html>
